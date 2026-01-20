@@ -8,7 +8,8 @@ from flask_swagger import swagger
 from flask_cors import CORS
 from utils import APIException, generate_sitemap
 from admin import setup_admin
-from models import db, User
+from models import db, User, Character, Planets
+from sqlalchemy import select
 #from models import Person
 
 app = Flask(__name__)
@@ -37,10 +38,128 @@ def sitemap():
     return generate_sitemap(app)
 
 @app.route('/user', methods=['GET'])
-def handle_hello():
+def get_users():
+    all_users = db.session.execute(select(User)).scalars().all()
+    results = list(map(lambda user: user.serialize(), all_users))
+
+    return jsonify(results), 200
+
+@app.route('/user/<int:user_id>', methods=['GET'])
+def get_user(user_id):
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+
+
+    return jsonify(user.serialize()), 200
+
+@app.route('/user', methods=['POST'])
+def add_user():
+
+    body = request.json
+
+    user = User(email=body['email'],password=body['password'],username=body['username'],firstname=body['firstname'],lastname=body['lastname'])
+    db.session.add(user)
+    db.session.commit()
+
+    all_users = db.session.execute(select(User)).scalars().all()
+    results = list(map(lambda user: user.serialize(), all_users))
+
+    return jsonify(results), 200
+
+@app.route('/user/<int:user_id>', methods=['DELETE'])
+def delete_user(user_id):
+
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+
+    db.session.delete(user)
+    db.session.commit()
 
     response_body = {
-        "msg": "Hello, this is your GET /user response "
+        "msg": "You delete the user " + user.username
+    }
+
+    return jsonify(response_body), 200
+
+
+@app.route('/characters', methods=['GET'])
+def get_characters():
+    all_characters = db.session.execute(select(Character)).scalars().all()
+    results = list(map(lambda character: character.serialize(), all_characters))
+
+    return jsonify(results), 200
+
+@app.route('/characters/<int:character_id>', methods=['GET'])
+def get_character(character_id):
+    character = db.session.execute(select(Character).where(Character.id == character_id)).scalar_one_or_none()
+
+
+    return jsonify(character.serialize()), 200
+
+@app.route('/characters', methods=['POST'])
+def add_character():
+
+    body = request.json
+
+    character = Character(name=body['name'],lastname=body['lastname'])
+    db.session.add(character)
+    db.session.commit()
+
+    all_characters = db.session.execute(select(Character)).scalars().all()
+    results = list(map(lambda character: character.serialize(), all_characters))
+
+    return jsonify(results), 200
+
+@app.route('/characters/<int:character_id>', methods=['DELETE'])
+def delete_character(character_id):
+
+    character = db.session.execute(select(Character).where(Character.id == character_id)).scalar_one_or_none()
+
+    db.session.delete(character)
+    db.session.commit()
+
+    response_body = {
+        "msg": "You delete the character " + character.name
+    }
+
+    return jsonify(response_body), 200
+
+@app.route('/planets', methods=['GET'])
+def get_planets():
+    all_planets = db.session.execute(select(Planets)).scalars().all()
+    results = list(map(lambda planets: planets.serialize(), all_planets))
+
+    return jsonify(results), 200
+
+@app.route('/planets/<int:planets_id>', methods=['GET'])
+def get_planet(planets_id):
+    planets = db.session.execute(select(Planets).where(Planets.id == planets_id)).scalar_one_or_none()
+
+
+    return jsonify(planets.serialize()), 200
+
+@app.route('/planets', methods=['POST'])
+def add_planet():
+
+    body = request.json
+
+    planets = Planets(name=body['name'],population=body['population'],size=body['size'])
+    db.session.add(planets)
+    db.session.commit()
+
+    all_planets = db.session.execute(select(Planets)).scalars().all()
+    results = list(map(lambda planets: planets.serialize(), all_planets))
+
+    return jsonify(results), 200
+
+@app.route('/planets/<int:planets_id>', methods=['DELETE'])
+def delete_planet(planets_id):
+
+    planets = db.session.execute(select(Planets).where(Planets.id == planets_id)).scalar_one_or_none()
+
+    db.session.delete(planets)
+    db.session.commit()
+
+    response_body = {
+        "msg": "You delete the planet " + planets.name
     }
 
     return jsonify(response_body), 200
