@@ -79,6 +79,73 @@ def delete_user(user_id):
 
     return jsonify(response_body), 200
 
+@app.route('/users/<int:user_id>/favorites', methods=['GET']) 
+def get_user_favorites(user_id): 
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none() 
+    if user is None: 
+        return jsonify({"msg": "User not found"}), 404 
+    
+    favorites = { 
+        "characters": [c.serialize() for c in user.character], 
+        "planets": [p.serialize() for p in user.planets], 
+        } 
+    
+    return jsonify(favorites), 200
+
+@app.route('/users/<int:user_id>/favorite/planet/<int:planet_id>', methods=['POST'])
+def add_favorite_planet(user_id, planet_id):
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    planet = db.session.execute(select(Planets).where(Planets.id == planet_id)).scalar_one_or_none()
+
+    if user is None or planet is None:
+        return jsonify({"msg": "User or planet not found"}), 404
+
+    user.planets.append(planet)
+    db.session.commit()
+
+    return jsonify({"msg": "Planet added to favorites"}), 201
+
+@app.route('/users/<int:user_id>/favorite/character/<int:character_id>', methods=['POST'])
+def add_favorite_character(user_id, character_id):
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    character = db.session.execute(select(Character).where(Character.id == character_id)).scalar_one_or_none()
+
+    if user is None or character is None:
+        return jsonify({"msg": "User or character not found"}), 404
+
+    user.character.append(character)
+    db.session.commit()
+
+    return jsonify({"msg": "Character added to favorites"}), 201
+
+@app.route('/users/<int:user_id>/favorite/planet/<int:planet_id>', methods=['DELETE'])
+def delete_favorite_planet(user_id, planet_id):
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    planet = db.session.execute(select(Planets).where(Planets.id == planet_id)).scalar_one_or_none()
+
+    if user is None or planet is None:
+        return jsonify({"msg": "User or planet not found"}), 404
+
+    if planet in user.planets:
+        user.planets.remove(planet)
+        db.session.commit()
+
+    return jsonify({"msg": "Planet removed from favorites"}), 200
+
+@app.route('/users/<int:user_id>/favorite/character/<int:character_id>', methods=['DELETE'])
+def delete_favorite_character(user_id, character_id):
+    user = db.session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    character = db.session.execute(select(Character).where(Character.id == character_id)).scalar_one_or_none()
+
+    if user is None or character is None:
+        return jsonify({"msg": "User or character not found"}), 404
+
+    if character in user.character:
+        user.character.remove(character)
+        db.session.commit()
+
+    return jsonify({"msg": "Character removed from favorites"}), 200
+
 
 @app.route('/characters', methods=['GET'])
 def get_characters():
@@ -121,6 +188,7 @@ def delete_character(character_id):
     }
 
     return jsonify(response_body), 200
+
 
 @app.route('/planets', methods=['GET'])
 def get_planets():
